@@ -1,0 +1,324 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Twiggy Genie — Order food by chatting</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Playfair+Display:wght@700&display=swap" rel="stylesheet">
+<style>
+:root{
+  --bg:#0b0d12;--bg2:#13161e;--card:#1a1e28;--card2:#222735;
+  --text:#f5f6fa;--muted:#9aa3b2;--accent:#ff5a36;--accent2:#ff8a5c;
+  --green:#22c55e;--red:#ef4444;--border:rgba(255,255,255,.08);
+  --shadow:0 10px 40px rgba(0,0,0,.4);
+}
+*{box-sizing:border-box;margin:0;padding:0}
+html,body{height:100%;font-family:'Inter',system-ui,sans-serif;background:var(--bg);color:var(--text);overflow:hidden}
+body{display:grid;grid-template-columns:1fr 400px;grid-template-rows:64px 1fr}
+
+/* topbar */
+.topbar{grid-column:1/-1;display:flex;align-items:center;justify-content:space-between;padding:0 28px;background:linear-gradient(180deg,var(--bg2),var(--bg));border-bottom:1px solid var(--border);backdrop-filter:blur(10px)}
+.logo{display:flex;align-items:center;gap:10px;font-weight:800;font-size:20px}
+.logo .g{font-size:28px}
+.logo span{background:linear-gradient(135deg,var(--accent),#ffb347);-webkit-background-clip:text;background-clip:text;color:transparent}
+.profile{display:flex;align-items:center;gap:12px;font-size:13px;color:var(--muted)}
+.pill{padding:6px 12px;border-radius:999px;background:var(--card);border:1px solid var(--border);font-size:12px}
+
+/* chat */
+.chat{display:flex;flex-direction:column;overflow:hidden;background:radial-gradient(ellipse at top,#1a1e28 0%,#0b0d12 70%)}
+.msgs{flex:1;overflow-y:auto;padding:28px 32px;display:flex;flex-direction:column;gap:16px;scroll-behavior:smooth}
+.msgs::-webkit-scrollbar{width:6px}
+.msgs::-webkit-scrollbar-thumb{background:var(--border);border-radius:3px}
+.msg{max-width:78%;padding:14px 18px;border-radius:18px;line-height:1.55;font-size:15px;animation:pop .25s ease}
+@keyframes pop{from{opacity:0;transform:translateY(8px) scale(.98)}to{opacity:1;transform:none}}
+.user{align-self:flex-end;background:linear-gradient(135deg,var(--accent),var(--accent2));color:#fff;border-bottom-right-radius:6px;box-shadow:0 4px 14px rgba(255,90,54,.3)}
+.bot{align-self:flex-start;background:var(--card);border:1px solid var(--border);border-bottom-left-radius:6px}
+.tool{align-self:flex-start;font-family:'SF Mono',monospace;font-size:12px;color:var(--muted);background:rgba(255,255,255,.04);border:1px dashed var(--border);padding:6px 12px;border-radius:10px;max-width:90%}
+.tool b{color:var(--accent2)}
+.typing{display:flex;gap:4px;padding:14px 18px}
+.typing span{width:8px;height:8px;border-radius:50%;background:var(--muted);animation:bounce 1.2s infinite}
+.typing span:nth-child(2){animation-delay:.15s}
+.typing span:nth-child(3){animation-delay:.3s}
+@keyframes bounce{0%,60%,100%{transform:translateY(0);opacity:.4}30%{transform:translateY(-6px);opacity:1}}
+.inputbar{padding:18px 32px;border-top:1px solid var(--border);background:var(--bg2)}
+.inputwrap{display:flex;gap:10px;align-items:center;background:var(--card);border:1px solid var(--border);border-radius:16px;padding:6px 6px 6px 18px;transition:border .2s}
+.inputwrap:focus-within{border-color:var(--accent)}
+.inputwrap input{flex:1;background:none;border:none;outline:none;color:var(--text);font-size:15px;padding:10px 0}
+.inputwrap button{background:linear-gradient(135deg,var(--accent),var(--accent2));border:none;color:#fff;padding:10px 20px;border-radius:12px;font-weight:600;cursor:pointer;transition:transform .15s}
+.inputwrap button:hover{transform:scale(1.03)}
+.sugg{display:flex;gap:8px;margin-top:10px;flex-wrap:wrap}
+.sugg button{background:var(--card2);border:1px solid var(--border);color:var(--muted);padding:6px 12px;border-radius:999px;font-size:12px;cursor:pointer;transition:all .15s}
+.sugg button:hover{color:var(--text);border-color:var(--accent)}
+
+/* cart */
+.cart{background:var(--bg2);border-left:1px solid var(--border);display:flex;flex-direction:column;overflow:hidden}
+.carthead{padding:20px 24px;border-bottom:1px solid var(--border);display:flex;align-items:center;justify-content:space-between}
+.carthead h3{font-size:18px;font-weight:700}
+.cartitems{flex:1;overflow-y:auto;padding:16px 24px}
+.empty{text-align:center;color:var(--muted);padding:40px 0;font-size:14px}
+.cartitem{display:flex;gap:12px;padding:12px 0;border-bottom:1px solid var(--border);animation:pop .2s ease}
+.ci-img{width:48px;height:48px;border-radius:10px;background:linear-gradient(135deg,#ff5a36,#ffb347);display:grid;place-items:center;font-size:22px;flex-shrink:0}
+.ci-info{flex:1}
+.ci-name{font-weight:600;font-size:14px}
+.ci-meta{font-size:12px;color:var(--muted);margin-top:2px}
+.ci-price{font-weight:700;color:var(--accent2);font-size:14px;margin-top:4px}
+.cartfoot{padding:20px 24px;border-top:1px solid var(--border);background:var(--bg)}
+.totalrow{display:flex;justify-content:space-between;margin-bottom:14px;font-size:15px}
+.totalrow b{font-size:22px;color:var(--accent2)}
+.actions{display:flex;gap:10px}
+.btn{flex:1;padding:13px;border:none;border-radius:12px;font-weight:600;cursor:pointer;font-size:14px;transition:transform .15s}
+.btn-primary{background:linear-gradient(135deg,var(--accent),var(--accent2));color:#fff}
+.btn-ghost{background:var(--card);color:var(--text);border:1px solid var(--border)}
+.btn:hover{transform:translateY(-1px)}
+.btn:disabled{opacity:.4;cursor:not-allowed;transform:none}
+
+/* hero */
+.hero{position:fixed;inset:0;display:grid;place-items:center;background:var(--bg);z-index:50;transition:opacity .4s}
+.hero.hide{opacity:0;pointer-events:none}
+.hero-card{max-width:460px;text-align:center;padding:40px}
+.hero h1{font-family:'Playfair Display',serif;font-size:46px;line-height:1.1;margin-bottom:12px}
+.hero h1 span{background:linear-gradient(135deg,var(--accent),#ffb347);-webkit-background-clip:text;background-clip:text;color:transparent}
+.hero p{color:var(--muted);margin-bottom:28px;font-size:15px}
+.hero input{width:100%;padding:14px 18px;border-radius:12px;border:1px solid var(--border);background:var(--card);color:var(--text);font-size:15px;margin-bottom:12px;outline:none}
+.hero input:focus{border-color:var(--accent)}
+.hero .row{display:flex;gap:10px}
+.hero select{flex:1;padding:14px;border-radius:12px;border:1px solid var(--border);background:var(--card);color:var(--text);font-size:14px}
+.hero button{flex:1;padding:14px;border:none;border-radius:12px;background:linear-gradient(135deg,var(--accent),var(--accent2));color:#fff;font-weight:700;cursor:pointer;font-size:15px}
+
+/* toast */
+.toast{position:fixed;bottom:24px;left:50%;transform:translateX(-50%) translateY(80px);background:var(--card2);border:1px solid var(--border);padding:12px 20px;border-radius:12px;font-size:14px;transition:transform .3s;z-index:100;box-shadow:var(--shadow)}
+.toast.show{transform:translateX(-50%) translateY(0)}
+
+@media(max-width:900px){body{grid-template-columns:1fr;grid-template-rows:64px 1fr auto}.cart{max-height:40vh}}
+</style>
+</head>
+<body>
+
+<div class="topbar">
+  <div class="logo"><span class="g">🧞</span><span>Twiggy Genie</span></div>
+  <div class="profile">
+    <span class="pill" id="dietpill">—</span>
+    <span id="citypill">—</span>
+  </div>
+</div>
+
+<div class="chat">
+  <div class="msgs" id="msgs"></div>
+  <div class="inputbar">
+    <div class="inputwrap">
+      <input id="q" placeholder="Order something spicy under ₹300, no peanuts, vegetarian…" autocomplete="off">
+      <button onclick="send()">Send</button>
+    </div>
+    <div class="sugg">
+      <button onclick="quick('Order something spicy under 300 that arrives in 30 minutes, no peanuts, vegetarian')">🌶️ Spicy under ₹300</button>
+      <button onclick="quick('Show me top rated biryani in my city')">🍛 Top biryani</button>
+      <button onclick="quick('I want a light healthy lunch under 250')">🥗 Light lunch</button>
+      <button onclick="quick('Make it two of the cheapest')">2️⃣ Make it two</button>
+    </div>
+  </div>
+</div>
+
+<aside class="cart">
+  <div class="carthead"><h3>🛒 Live Cart</h3><span class="pill" id="cartcount">0 items</span></div>
+  <div class="cartitems" id="cartitems"><div class="empty">Your cart is empty.<br>Start chatting to add items!</div></div>
+  <div class="cartfoot">
+    <div class="totalrow"><span>Total</span><b id="total">₹0</b></div>
+    <div class="actions">
+      <button class="btn btn-ghost" onclick="clearCart()">Clear</button>
+      <button class="btn btn-primary" onclick="previewOrder()">Preview →</button>
+    </div>
+  </div>
+</aside>
+
+<!-- Hero / onboarding -->
+<div class="hero" id="hero">
+  <div class="hero-card">
+    <div style="font-size:64px;margin-bottom:12px">🧞</div>
+    <h1>Welcome to <span>Twiggy Genie</span></h1>
+    <p>Order food by chatting. Tell me your cravings, budget, and dietary needs — I'll handle the rest.</p>
+    <input id="hname" placeholder="Your name">
+    <div class="row">
+      <select id="hdiet">
+        <option value="veg">Vegetarian</option>
+        <option value="jain">Jain</option>
+        <option value="eggetarian">Eggetarian</option>
+        <option value="nonveg">Non-veg</option>
+      </select>
+      <select id="hcity">
+        <option>Bengaluru</option><option>Mumbai</option><option>Delhi</option>
+        <option>Hyderabad</option><option>Chennai</option><option>Pune</option>
+      </select>
+    </div>
+    <input id="hallergens" placeholder="Allergens (comma separated, e.g. peanut, dairy)" style="margin-top:12px">
+    <button onclick="start()" style="margin-top:12px;width:100%">Start ordering →</button>
+  </div>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+const BASE='';
+let token=null, profile=null, lastConf=null;
+
+async function api(path,opts={}){
+  opts.headers=opts.headers||{};
+  if(token) opts.headers.Authorization='Bearer '+token;
+  if(opts.body && !opts.headers['Content-Type']) opts.headers['Content-Type']='application/json';
+  const r=await fetch(BASE+path,opts);
+  const t=await r.text();
+  try{return JSON.parse(t)}catch{return {_raw:t,_status:r.status}};
+}
+
+function toast(m){const e=document.getElementById('toast');e.textContent=m;e.classList.add('show');setTimeout(()=>e.classList.remove('show'),2500)}
+
+async function start(){
+  const name=document.getElementById('hname').value||'Guest';
+  const diet=document.getElementById('hdiet').value;
+  const city=document.getElementById('hcity').value;
+  const allg=document.getElementById('hallergens').value.split(',').map(s=>s.trim()).filter(Boolean);
+  const r=await api('/api/signup',{method:'POST',body:JSON.stringify({email:name.toLowerCase().replace(/\s/g,'')+'@twiggy.test',password:'pass123',name,city,diet,allergens:allg,budget:500})});
+  if(r.token){token=r.token;profile=await api('/api/me');document.getElementById('hero').classList.add('hide');updateProfile();addBot('Hi '+name+'! 👋 I\'m Genie. Tell me what you\'re craving — I\'ll search, filter by your diet & allergens, and build your cart. I\'ll always show a preview before ordering.');}
+  else toast('Could not sign up');
+}
+
+async function ensureToken(){
+  if(token) return;
+  const r=await api('/api/eval/token',{method:'POST',body:JSON.stringify({diet:'veg',allergens:['peanut'],city:'Bengaluru',budget:500})});
+  token=r.token; profile=await api('/api/me');
+}
+
+function updateProfile(){
+  if(!profile) return;
+  document.getElementById('dietpill').textContent=profile.diet;
+  document.getElementById('citypill').textContent='📍 '+profile.city;
+}
+
+function addMsg(text,cls){
+  const d=document.createElement('div');d.className='msg '+cls;d.textContent=text;
+  document.getElementById('msgs').appendChild(d);
+  document.getElementById('msgs').scrollTop=999999;
+}
+function addBot(t){addMsg(t,'bot')}
+function addTool(t){const d=document.createElement('div');d.className='tool';d.innerHTML='⚙️ <b>'+t+'</b>';document.getElementById('msgs').appendChild(d);document.getElementById('msgs').scrollTop=999999}
+function typing(){const d=document.createElement('div');d.className='msg bot typing';d.id='typing';d.innerHTML='<span></span><span></span><span></span>';document.getElementById('msgs').appendChild(d);document.getElementById('msgs').scrollTop=999999}
+function untype(){const e=document.getElementById('typing');if(e)e.remove()}
+
+async function refreshCart(){
+  const d=await api('/api/cart');
+  const items=d.items||[];
+  const el=document.getElementById('cartitems');
+  if(!items.length){el.innerHTML='<div class="empty">Your cart is empty.<br>Start chatting to add items!</div>';document.getElementById('cartcount').textContent='0 items';document.getElementById('total').textContent='₹0';return}
+  el.innerHTML='';
+  let t=0;
+  for(const it of items){
+    t+=it.price*it.qty;
+    const div=document.createElement('div');div.className='cartitem';
+    div.innerHTML=`<div class="ci-img">🍽️</div><div class="ci-info"><div class="ci-name">${it.name}</div><div class="ci-meta">spice ${it.spice_level} · ${it.veg_type} · x${it.qty}</div><div class="ci-price">₹${it.price*it.qty}</div></div>`;
+    el.appendChild(div);
+  }
+  document.getElementById('cartcount').textContent=items.length+' item'+(items.length>1?'s':'');
+  document.getElementById('total').textContent='₹'+t;
+}
+
+async function send(){
+  const q=document.getElementById('q').value.trim(); if(!q) return;
+  document.getElementById('q').value='';
+  addMsg(q,'user');
+  typing();
+  await ensureToken();
+  await runAgent(q);
+  untype();
+  await refreshCart();
+}
+
+function quick(t){document.getElementById('q').value=t;send()}
+
+// Lightweight agent logic in browser (calls MCP-backed REST)
+async function runAgent(q){
+  const lower=q.toLowerCase();
+  // Multi-turn "make it two"
+  if(lower.includes('make it two')||lower.includes('make them two')){
+    const c=await api('/api/cart');
+    const items=c.items||[];
+    if(items.length){const last=items[items.length-1];await api('/api/cart/add',{method:'POST',body:JSON.stringify({dish_id:last.dish_id,qty:1})});addBot('Done — increased '+last.name+' to '+(last.qty+1)+'.');return;}
+  }
+  // search
+  const city=profile.city;
+  addTool('search_restaurants(city='+city+')');
+  const sr=await api('/api/restaurants?city='+encodeURIComponent(city));
+  let rests=(sr.restaurants||[]).filter(r=>r.is_open);
+  // cuisine filter
+  const cuisines=['biryani','south indian','north indian','chinese','street food','healthy','desserts','fast food','pizza','burger'];
+  let cue=null; for(const c of cuisines){if(lower.includes(c)){cue=c;break}}
+  if(cue) rests=rests.filter(r=>r.cuisine.toLowerCase().includes(cue));
+  rests.sort((a,b)=>b.rating-a.rating);
+  const top=rests.slice(0,6);
+  // budget
+  const m=q.match(/under\s*(\d+)/); const budget=m?parseInt(m[1]):(profile.budget||500);
+  // spice
+  const spicy=lower.includes('spic');
+  let pickedRest=null, pickedDish=null;
+  for(const r of top){
+    addTool('get_menu('+r.id+')');
+    const mr=await api('/api/menu/'+r.id);
+    let dishes=mr.dishes||[];
+    if(spicy) dishes=dishes.filter(d=>d.spice_level>=3);
+    if(lower.includes('healthy')) dishes=dishes.filter(d=>d.spice_level<=2);
+    dishes=dishes.filter(d=>d.price<=budget);
+    dishes.sort((a,b)=>a.price-b.price);
+    if(dishes.length){pickedRest=r;pickedDish=dishes[0];break;}
+  }
+  if(!pickedDish){addBot('Sorry, no dishes matched your filters. Try a higher budget or different cuisine.');return;}
+  addTool('add_to_cart('+pickedDish.id+', 1)');
+  const ar=await api('/api/cart/add',{method:'POST',body:JSON.stringify({dish_id:pickedDish.id,qty:1})});
+  if(ar._err){addBot('Could not add: '+(ar._msg||ar._err));return;}
+  addBot(`Found **${pickedDish.name}** at ${pickedRest.name} (₹${pickedDish.price}, spice ${pickedDish.spice_level}/5, rating ${pickedRest.rating}). Added to cart. Say "yes" to place order, or "swap for less spicy" to change.`);
+}
+
+// handle "yes" -> preview + place
+const origSend=send;
+async function handleYes(q){
+  const lower=q.toLowerCase();
+  if(lower==='yes'||lower==='confirm'||lower==='place order'){
+    addTool('preview_order()');
+    const pv=await api('/api/cart/preview',{method:'POST',body:'{}'});
+    if(pv._err){addBot('Cart empty or error.');return true;}
+    lastConf=pv.confirmation_id;
+    const items=pv.items.map(i=>`${i.name} x${i.qty}`).join(', ');
+    addBot(`Preview: ${items}. Total ₹${pv.total}. Confirm? (type "confirm" to place)`);
+    // store pending
+    window.pendingConf=pv.confirmation_id; window.pendingTotal=pv.total;
+    return true;
+  }
+  if(lower==='confirm' && window.pendingConf){
+    addTool('place_order('+window.pendingConf+')');
+    const pl=await api('/api/orders/place',{method:'POST',body:JSON.stringify({confirmation_id:window.pendingConf,confirm_high_value:window.pendingTotal>2000})});
+    if(pl._err){addBot('Order failed: '+(pl._msg||pl._err));}
+    else {addBot(`🎉 Order placed! ID ${pl.order_id.slice(0,8)}… Total ₹${pl.total}. Status: ${pl.status}. I'll track it for you.`);window.pendingConf=null;}
+    return true;
+  }
+  return false;
+}
+
+const _send=send;
+send=async function(){
+  const q=document.getElementById('q').value.trim(); if(!q) return;
+  document.getElementById('q').value='';
+  addMsg(q,'user');
+  typing();
+  await ensureToken();
+  const handled=await handleYes(q);
+  if(!handled) await runAgent(q);
+  untype();
+  await refreshCart();
+};
+
+async function clearCart(){await api('/api/cart/clear',{method:'POST',body:'{}'});await refreshCart();addBot('Cart cleared.');}
+async function previewOrder(){await ensureToken();addTool('preview_order()');const pv=await api('/api/cart/preview',{method:'POST',body:'{}'});if(pv._err){addBot('Cart empty.');return;}lastConf=pv.confirmation_id;window.pendingConf=pv.confirmation_id;window.pendingTotal=pv.total;addBot(`Preview: total ₹${pv.total}. Type "confirm" to place the order.`);}
+
+document.addEventListener('keydown',e=>{if(e.key==='Enter')send()});
+ensureToken().then(()=>{if(token){profile=api('/api/me').then(p=>{profile=p;updateProfile()});}});
+</script>
+</body>
+</html>

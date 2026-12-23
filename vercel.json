@@ -1,0 +1,25 @@
+{
+  "version": 2,
+  "builds": [
+    { "src": "api/index.js", "use": "@vercel/node" },
+    { "src": "frontend/**", "use": "@vercel/static" }
+  ],
+  "routes": [
+    { "src": "/api/eval/token", "dest": "/api/index.js" },
+    { "src": "/api/signup", "dest": "/api/index.js" },
+    { "src": "/api/login", "dest": "/api/index.js" },
+    { "src": "/api/me", "dest": "/api/index.js" },
+    { "src": "/api/restaurants(.*)", "dest": "/api/index.js" },
+    { "src": "/api/restaurants/(.*)", "dest": "/api/index.js" },
+    { "src": "/api/menu/(.*)", "dest": "/api/index.js" },
+    { "src": "/api/cart(.*)", "dest": "/api/index.js" },
+    { "src": "/api/cart/add", "dest": "/api/index.js" },
+    { "src": "/api/cart/remove", "dest": "/api/index.js" },
+    { "src": "/api/cart/clear", "dest": "/api/index.js" },
+    { "src": "/api/cart/preview", "dest": "/api/index.js" },
+    { "src": "/api/orders(.*)", "dest": "/api/index.js" },
+    { "src": "/api/orders/(.*)/cancel", "dest": "/api/index.js" },
+    { "src": "/mcp", "dest": "/api/index.js" },
+    { "src": "/(.*)", "dest": "/frontend/index.html", "status": 200 }
+  ]
+}
